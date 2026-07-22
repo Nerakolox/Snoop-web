@@ -2,13 +2,17 @@ import { useEffect, useState } from 'react'
 import {
   fetchManifest,
   assetUrl,
+  platformVersion,
+  detectPlatform,
+  isAssetAvailable,
   GITHUB_RELEASES,
   type LatestManifest,
+  type PlatformKey,
 } from './lib/download'
 
 type LoadState =
   | { status: 'loading' }
-  | { status: 'ready'; manifest: LatestManifest }
+  | { status: 'ready'; manifest: LatestManifest; detected: PlatformKey | null }
   | { status: 'error' }
 
 function DownloadIcon() {
@@ -26,8 +30,11 @@ function DownloadBlock() {
 
   useEffect(() => {
     const ac = new AbortController()
-    fetchManifest(ac.signal)
-      .then((m) => setState({ status: 'ready', manifest: m }))
+    Promise.all([fetchManifest(ac.signal), detectPlatform()])
+      .then(([m, detected]) => {
+        if (ac.signal.aborted) return
+        setState({ status: 'ready', manifest: m, detected })
+      })
       .catch((err) => {
         if ((err as Error).name === 'AbortError') return
         setState({ status: 'error' })
@@ -64,39 +71,87 @@ function DownloadBlock() {
     )
   }
 
-  const { manifest } = state
-  const winAsset = manifest.platforms['windows-x86_64']
+  const { manifest, detected } = state
 
-  if (!winAsset) {
+  const PLATFORM_LABELS: Record<PlatformKey, string> = {
+    'windows-x86_64': 'Windows',
+    'darwin-aarch64': 'macOS (Apple Silicon)',
+    'darwin-x86_64': 'macOS (Intel)',
+  }
+
+  const availableKeys = (Object.keys(PLATFORM_LABELS) as PlatformKey[]).filter((k) =>
+    isAssetAvailable(manifest.platforms[k]),
+  )
+
+  if (availableKeys.length === 0) {
     return (
       <div className="dl">
         <button className="dl-primary" disabled>
           <DownloadIcon />
-          暂无 Windows 构建
+          暂无可用构建
         </button>
       </div>
     )
   }
 
-  const primaryUrl = assetUrl(winAsset.url)
+  // 优先用检测到的平台；否则按 Windows → macOS ARM → macOS Intel 顺序回落
+  const fallbackOrder: PlatformKey[] = ['windows-x86_64', 'darwin-aarch64', 'darwin-x86_64']
+  const primaryKey: PlatformKey =
+    (detected && isAssetAvailable(manifest.platforms[detected]) ? detected : null) ??
+    fallbackOrder.find((k) => isAssetAvailable(manifest.platforms[k]))!
+
+  const primaryAsset = manifest.platforms[primaryKey]!
+  const primaryUrl = assetUrl(primaryAsset.url)
+  const displayVersion = platformVersion(primaryAsset, manifest)
+  const primaryLabel = PLATFORM_LABELS[primaryKey]
+
+  const altLinks = availableKeys
+    .filter((k) => k !== primaryKey)
+    .map((k) => {
+      const a = manifest.platforms[k]!
+      return {
+        key: k,
+        label: PLATFORM_LABELS[k],
+        url: assetUrl(a.url),
+        version: platformVersion(a, manifest),
+      }
+    })
+
+  const hasMac =
+    isAssetAvailable(manifest.platforms['darwin-aarch64']) ||
+    isAssetAvailable(manifest.platforms['darwin-x86_64'])
 
   return (
     <div className="dl">
       <a
         className="dl-primary"
         href={primaryUrl}
-        aria-label={`下载 Snoop ${manifest.version} for Windows`}
+        aria-label={`下载 Snoop ${displayVersion} for ${primaryLabel}`}
       >
         <DownloadIcon />
-        下载 · Windows
+        下载 · {primaryLabel}
       </a>
       <div className="dl-meta">
-        <span>v{manifest.version}</span>
-        <span>{winAsset.url}</span>
+        <span>v{displayVersion}</span>
+        <span>{primaryAsset.url}</span>
       </div>
-      <p className="dl-alts-note">
-        macOS 版本正在准备中，Linux 暂不支持。
-      </p>
+      {altLinks.length > 0 && (
+        <p className="dl-alts-note">
+          其他平台：
+          {altLinks.map((link, i) => (
+            <span key={link.key}>
+              {i > 0 && ' · '}
+              <a href={link.url}>
+                {link.label} (v{link.version})
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
+      {!hasMac && (
+        <p className="dl-alts-note">macOS 版本正在准备中。</p>
+      )}
+      <p className="dl-alts-note">Linux 暂不支持。</p>
     </div>
   )
 }
