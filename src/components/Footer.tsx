@@ -22,9 +22,15 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="container footer-inner">
-        <span>© 2026 Feedra · Snoop</span>
         <span>
-          <a href="https://github.com/nerakolo/snoop" target="_blank" rel="noopener noreferrer">
+          © 2026{' '}
+          <a href="https://www.feedra.org/" target="_blank" rel="noopener noreferrer">
+            Feedra
+          </a>{' '}
+          · Snoop
+        </span>
+        <span>
+          <a href="https://github.com/Nerakolox/Snoop" target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
           {' · '}

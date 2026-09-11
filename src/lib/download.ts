@@ -13,7 +13,7 @@ export interface LatestManifest {
 
 export const MANIFEST_URL = 'https://snoop.cn-nb1.rains3.com/latest.json'
 export const ASSET_BASE = 'https://snoop.cn-nb1.rains3.com/'
-export const GITHUB_RELEASES = 'https://github.com/nerakolo/snoop/releases'
+export const GITHUB_RELEASES = 'https://github.com/Nerakolox/Snoop/releases'
 
 export function assetUrl(relativePath: string): string {
   if (relativePath.startsWith('http://') || relativePath.startsWith('https://')) {

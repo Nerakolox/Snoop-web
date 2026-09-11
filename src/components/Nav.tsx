@@ -38,7 +38,7 @@ export function Nav() {
     <header className="nav" ref={ref}>
       <div className="container nav-inner">
         <a className="nav-brand" href="#top">
-          <img src="/icon.svg" alt="" />
+          <img src="/icon.png" alt="" />
           Snoop
         </a>
         <div className="nav-actions">

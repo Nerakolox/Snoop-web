@@ -1,6 +1,6 @@
 # Snoop 官网
 
-[Snoop](https://github.com/nerakolo/snoop)（本地键鼠活动记录桌面工具）的对外单页站点，主要目的是给大陆用户提供比 GitHub Releases 更快的下载入口。
+[Snoop](https://github.com/Nerakolox/Snoop)（本地键鼠活动记录桌面工具）的对外单页站点，主要目的是给大陆用户提供比 GitHub Releases 更快的下载入口。
 
 ## 技术栈
 
