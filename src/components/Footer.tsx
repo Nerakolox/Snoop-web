@@ -24,8 +24,8 @@ export function Footer() {
       <div className="container footer-inner">
         <span>
           © 2026{' '}
-          <a href="https://www.feedra.org/" target="_blank" rel="noopener noreferrer">
-            Feedra
+          <a href="https://www.duskbit.dev/" target="_blank" rel="noopener noreferrer">
+            Duskbit
           </a>{' '}
           · Snoop
         </span>

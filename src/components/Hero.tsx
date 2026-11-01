@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { gsap, prefersReducedMotion } from '../lib/motion'
 import { DownloadBlock } from './Download'
+import { QqGroup } from './QqGroup'
 import { Shot } from './Shot'
 
 export function Hero() {
@@ -48,7 +49,10 @@ export function Hero() {
           <p className="hero-sub">
             本地运行的键鼠活动记录桌面工具。只统计频次，不记录内容。帮你看清一整天到底忙在哪里。
           </p>
-          <DownloadBlock />
+          <div className="hero-actions">
+            <DownloadBlock />
+            <QqGroup />
+          </div>
         </div>
         <div className="hero-visual">
           <div className="hero-shot">

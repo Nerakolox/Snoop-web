@@ -265,6 +265,12 @@ img {
   max-width: 30em;
   line-height: 1.75;
 }
+.hero-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px 16px;
+}
 
 .hero-visual {
   position: relative;
@@ -366,6 +372,110 @@ img {
   font-size: 12.5px;
   color: var(--text-3);
   margin: 0;
+}
+
+/* ---------- QQ 群 ---------- */
+
+.qq-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 15px 24px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 550;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-smooth),
+    transform var(--dur-fast) var(--ease-smooth);
+}
+.qq-trigger:hover,
+.qq-trigger[aria-expanded='true'] {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.qq-trigger:active {
+  transform: translateY(1px) scale(0.98);
+}
+.qq-trigger svg {
+  color: var(--accent);
+}
+.qq-pop {
+  position: fixed;
+  z-index: 40;
+  width: 224px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-shot);
+  animation: qq-pop-in 180ms var(--ease-out-expo);
+}
+@keyframes qq-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qq-pop {
+    animation: none;
+  }
+}
+.qq-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.qq-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  object-fit: cover;
+  flex: none;
+}
+.qq-name {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text);
+  line-height: 1.35;
+  min-width: 0;
+}
+.qq-qr {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.qq-qr img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.qq-qr-empty {
+  font-size: 12.5px;
+  color: var(--text-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  width: calc(100% - 24px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.qq-link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 12.5px;
+  font-weight: 550;
 }
 
 /* ---------- Sections ---------- */
