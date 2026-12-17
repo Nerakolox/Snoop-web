@@ -1,86 +1,84 @@
-import { ChartBar, Cat, Clock, Keyboard, Lightbulb, MoonStars } from '@phosphor-icons/react'
-import type { ReactNode } from 'react'
-import { Shot } from './Shot'
+import { useLanguage } from '../i18n'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ArrowUpRight, ArrowsOut, HandTap } from '@phosphor-icons/react'
+import { gsap, prefersReducedMotion } from '../lib/motion'
+import { Viewer } from './Viewer'
+import './Features.css'
 
-interface Feature {
-  icon: ReactNode
-  title: string
-  body: string
-  wide: boolean
-  media?: string
-  cat?: boolean
-}
-
-const FEATURES: Feature[] = [
-  {
-    icon: <Keyboard size={20} weight="duotone" />,
-    title: '键盘热力图',
-    body: '每个按键的使用频次和分布，看清自己真实的输入习惯。',
-    wide: true,
-    media: 'input',
-  },
-  {
-    icon: <Cat size={20} weight="duotone" />,
-    title: '猫的吐槽',
-    body: '一只吉祥物猫，看你干活干得怎么样，冷不丁给你一句评价。毒舌度可调，也可以关掉。',
-    wide: false,
-    cat: true,
-  },
-  {
-    icon: <ChartBar size={20} weight="duotone" />,
-    title: '概览',
-    body: '一眼看清今日活跃度、峰值时段、常用应用，不用手工翻日志。',
-    wide: false,
-  },
-  {
-    icon: <Clock size={20} weight="duotone" />,
-    title: '时间线',
-    body: '按分钟粒度回放键鼠活动强度，任何一天都能重新走一遍。',
-    wide: true,
-    media: 'timeline',
-  },
-  {
-    icon: <Lightbulb size={20} weight="duotone" />,
-    title: '洞察',
-    body: '本地生成的日报周报，把数据翻译成人话，不用自己 SQL。',
-    wide: true,
-  },
-  {
-    icon: <MoonStars size={20} weight="duotone" />,
-    title: '深浅主题',
-    body: '跟随系统切换，紫色品牌色一致，字体细节和主 App 对齐。',
-    wide: false,
-  },
+const keys = [
+  { name: 'Space', count: '1,996', left: 209, top: 235, width: 291 },
+  { name: 'Backspace', count: '1,338', left: 628, top: 82, width: 86 },
+  { name: 'Enter', count: '1,305', left: 627, top: 156, width: 98 },
+  { name: 'E', count: '1,222', left: 215, top: 118, width: 44 },
+  { name: 'ShiftLeft', count: '1,041', left: 44, top: 195, width: 100 },
+  { name: 'ControlLeft', count: '958', left: 32, top: 235, width: 58 },
 ]
 
-export function Features() {
+function KeyCount({ selected, label }: { selected: typeof keys[number]; label: string }) {
+  const { copy, locale } = useLanguage()
+  const number = useRef<HTMLElement>(null)
+  const count = Number(selected.count.replace(',', ''))
+  const counter = useRef({ value: count })
+
+  useLayoutEffect(() => {
+    const target = counter.current
+    const render = () => { number.current!.textContent = Math.round(target.value).toLocaleString(locale) }
+    if (prefersReducedMotion() || count === target.value) {
+      target.value = count
+      render()
+      return
+    }
+    const animation = gsap.to(target, { value: count, duration: .44, ease: 'power3.out', onUpdate: render })
+    return () => { animation.kill() }
+  }, [count, locale])
+
   return (
-    <section id="features">
-      <div className="container">
-        <div className="section-head" data-reveal>
-          <h2>它能帮你做什么</h2>
-          <p>六件事，都在本地完成。</p>
+    <div className="key-count" role="status" aria-label={`${label} ${selected.count} ${copy.presses}`}>
+      <span key={selected.name}>{label}</span><b ref={number} aria-hidden="true" /> {copy.presses}
+    </div>
+  )
+}
+
+export function Features({ dark }: { dark: boolean }) {
+  const { copy, screenshot } = useLanguage()
+  const keyLabel = (name: string) => name === 'ShiftLeft' ? copy.shift : name === 'ControlLeft' ? copy.ctrl : name
+  const [selected, setSelected] = useState(keys[0])
+  const [preview, setPreview] = useState(false)
+  return (
+    <section className="features container" id="features">
+      <div className="heatmap" data-reveal>
+        <div>
+          <h2>{copy.keyLead}<em>{copy.keyEnd}</em></h2>
+          <p>{copy.keySummary}</p>
+          <KeyCount selected={selected} label={keyLabel(selected.name)} />
         </div>
-        <div className="bento">
-          {FEATURES.map((f) => (
-            <div
-              key={f.title}
-              className={`bento-cell ${f.wide ? 'bento-a' : 'bento-b'}`}
-              data-reveal
-            >
-              <div className="bento-icon">{f.icon}</div>
-              <h3>{f.title}</h3>
-              <p>{f.body}</p>
-              {f.media && (
-                <div className="bento-media">
-                  <Shot name={f.media} alt="" />
-                </div>
-              )}
-              {f.cat && <img className="bento-cat-img" src="/cat.png" alt="" aria-hidden="true" />}
-            </div>
-          ))}
+        <div className="keyboard">
+          <div className="key-photo">
+            <img src={dark ? '/art/keyboard-dark.webp' : '/art/keyboard.webp'} width={1880} height={650} alt={copy.keyboardAlt} loading="lazy" />
+            {keys.map(key => (
+              <button type="button" key={key.name} aria-label={keyLabel(key.name)} aria-pressed={key === selected}
+                style={{ left: key.left / 9.4 + '%', top: key.top / 3.25 + '%', width: key.width / 9.4 + '%' }}
+                onClick={() => setSelected(key)} onFocus={() => setSelected(key)}
+                onPointerEnter={event => { if (event.pointerType === 'mouse') setSelected(key) }} />
+            ))}
+          </div>
+          <p><HandTap size={19} />{copy.keyHint}</p>
         </div>
       </div>
+      <article className="journal" data-reveal>
+        <button type="button" className="journal-preview" aria-label={copy.cover} onClick={() => setPreview(true)}>
+          <img src="/window.svg" alt="" width={500} height={500} loading="lazy" />
+          <span><ArrowsOut size={19} /></span>
+        </button>
+        <div>
+          <h2>{copy.journalTitle}<br />{copy.journalEnd}</h2>
+          <p>{copy.journalBody}</p>
+          <a href="https://github.com/Nerakolox/Snoop/blob/main/docs/报告与年度手账.md" target="_blank" rel="noopener noreferrer">
+            {copy.journalLink} <ArrowUpRight size={19} />
+          </a>
+        </div>
+      </article>
+      {preview && <Viewer title={copy.annual.title} src={screenshot('annual')} onClose={() => setPreview(false)} />}
     </section>
   )
 }

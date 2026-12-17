@@ -1,155 +1,77 @@
-import { useEffect, useState } from 'react'
-import {
-  fetchManifest,
-  assetUrl,
-  platformVersion,
-  detectPlatform,
-  isAssetAvailable,
-  GITHUB_RELEASES,
-  type LatestManifest,
-  type PlatformKey,
-} from '../lib/download'
+import { useLanguage } from '../i18n'
+import { useEffect, useRef, useState } from 'react'
+import { AppleLogo, ArrowUpRight, CaretDown, DownloadSimple, WindowsLogo } from '@phosphor-icons/react'
+import { GITHUB_RELEASES } from '../lib/download'
+import type { Release } from '../lib/useRelease'
 
-type LoadState =
-  | { status: 'loading' }
-  | { status: 'ready'; manifest: LatestManifest; detected: PlatformKey | null }
-  | { status: 'error' }
-
-function DownloadIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3v12" />
-      <path d="m7 10 5 5 5-5" />
-      <path d="M5 21h14" />
-    </svg>
-  )
-}
-
-export function DownloadBlock() {
-  const [state, setState] = useState<LoadState>({ status: 'loading' })
+export function DownloadBlock({ release }: { release: Release }) {
+  const { copy } = useLanguage()
+  const [open, setOpen] = useState(false)
+  const [above, setAbove] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const { installers, status } = release
+  const [primary] = installers
 
   useEffect(() => {
-    const ac = new AbortController()
-    Promise.all([fetchManifest(ac.signal), detectPlatform()])
-      .then(([m, detected]) => {
-        if (ac.signal.aborted) return
-        setState({ status: 'ready', manifest: m, detected })
-      })
-      .catch((err) => {
-        if ((err as Error).name === 'AbortError') return
-        setState({ status: 'error' })
-      })
-    return () => ac.abort()
-  }, [])
+    if (!open) return
+    const outside = (event: Event) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setOpen(false); trigger.current?.focus() }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
 
-  if (state.status === 'loading') {
+  if (!primary) {
+    const hint = status === 'loading' ? copy.loading : copy.unavailable
     return (
-      <div className="dl">
-        <button className="dl-primary" disabled>
-          <DownloadIcon />
-          载入中…
-        </button>
-      </div>
-    )
-  }
-
-  if (state.status === 'error') {
-    return (
-      <div className="dl">
-        <button className="dl-primary" disabled>
-          <DownloadIcon />
-          下载信息暂时不可用
-        </button>
-        <p className="dl-alts-note">
-          可
-          <a href={GITHUB_RELEASES} target="_blank" rel="noopener noreferrer">
-            前往 GitHub Releases
-          </a>
-          手动下载。
-        </p>
-      </div>
-    )
-  }
-
-  const { manifest, detected } = state
-
-  const PLATFORM_LABELS: Record<PlatformKey, string> = {
-    'windows-x86_64': 'Windows',
-    'darwin-aarch64': 'macOS (Apple Silicon)',
-    'darwin-x86_64': 'macOS (Intel)',
-  }
-
-  const availableKeys = (Object.keys(PLATFORM_LABELS) as PlatformKey[]).filter((k) =>
-    isAssetAvailable(manifest.platforms[k]),
-  )
-
-  if (availableKeys.length === 0) {
-    return (
-      <div className="dl">
-        <button className="dl-primary" disabled>
-          <DownloadIcon />
-          暂无可用构建
-        </button>
-      </div>
-    )
-  }
-
-  // 优先用检测到的平台；否则按 Windows → macOS ARM → macOS Intel 顺序回落
-  const fallbackOrder: PlatformKey[] = ['windows-x86_64', 'darwin-aarch64', 'darwin-x86_64']
-  const primaryKey: PlatformKey =
-    (detected && isAssetAvailable(manifest.platforms[detected]) ? detected : null) ??
-    fallbackOrder.find((k) => isAssetAvailable(manifest.platforms[k]))!
-
-  const primaryAsset = manifest.platforms[primaryKey]!
-  const primaryUrl = assetUrl(primaryAsset.url)
-  const displayVersion = platformVersion(primaryAsset, manifest)
-  const primaryLabel = PLATFORM_LABELS[primaryKey]
-
-  const altLinks = availableKeys
-    .filter((k) => k !== primaryKey)
-    .map((k) => {
-      const a = manifest.platforms[k]!
-      return {
-        key: k,
-        label: PLATFORM_LABELS[k],
-        url: assetUrl(a.url),
-        version: platformVersion(a, manifest),
-      }
-    })
-
-  const hasMac =
-    isAssetAvailable(manifest.platforms['darwin-aarch64']) ||
-    isAssetAvailable(manifest.platforms['darwin-x86_64'])
-
-  return (
-    <div className="dl">
-      <a
-        className="dl-primary"
-        href={primaryUrl}
-        aria-label={`下载 Snoop ${displayVersion} for ${primaryLabel}`}
-      >
-        <DownloadIcon />
-        下载 · {primaryLabel}
+      <a href={GITHUB_RELEASES} className="dl fallback" title={hint} aria-description={hint} target="_blank" rel="noopener noreferrer">
+        <DownloadSimple size={22} weight="bold" />{copy.getSnoop}<ArrowUpRight size={17} weight="bold" />
       </a>
-      <div className="dl-meta">
-        <span>v{displayVersion}</span>
-        <span>{primaryAsset.url}</span>
-      </div>
-      {altLinks.length > 0 && (
-        <p className="dl-alts-note">
-          其他平台：
-          {altLinks.map((link, i) => (
-            <span key={link.key}>
-              {i > 0 && ' · '}
-              <a href={link.url}>
-                {link.label} (v{link.version})
+    )
+  }
+
+  const Logo = primary.label === 'macOS' ? AppleLogo : WindowsLogo
+  return (
+    <div className="dl" ref={ref}>
+      <a href={primary.url} className="dl-primary" aria-label={`${copy.getSnoop} ${primary.version} · ${primary.label} ${primary.architecture}`}>
+        <Logo size={22} weight="fill" />{copy.getPlatform.replace('{platform}', primary.label)}
+      </a>
+      <button type="button" ref={trigger} className="platforms" aria-label={copy.choosePlatform} aria-expanded={open}
+        onClick={event => {
+          const bounds = event.currentTarget.getBoundingClientRect()
+          const required = installers.length * 48 + 86
+          setAbove(innerHeight - bounds.bottom < required && bounds.top > required + 72)
+          setOpen(!open)
+        }}>
+        <CaretDown size={16} weight="bold" />
+      </button>
+      {open && (
+        <div className="dl-menu" data-above={above} onClick={() => setOpen(false)}>
+          {installers.map(({ url, label, architecture, version }) => {
+            const Icon = label === 'macOS' ? AppleLogo : WindowsLogo
+            return (
+              <a key={url} href={url}>
+                <Icon weight="fill" size={21} />
+                <span>{label} <small>{architecture}</small></span>
+                <small>v{version}</small>
               </a>
-            </span>
-          ))}
-        </p>
+            )
+          })}
+          <a href={GITHUB_RELEASES} target="_blank" rel="noopener noreferrer">
+            {copy.releases} <ArrowUpRight size={16} />
+          </a>
+        </div>
       )}
-      {!hasMac && <p className="dl-alts-note">macOS 版本正在准备中。</p>}
-      <p className="dl-alts-note">Linux 暂不支持。</p>
     </div>
   )
 }

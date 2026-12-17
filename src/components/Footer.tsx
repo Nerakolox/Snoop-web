@@ -1,41 +1,21 @@
-import { useEffect, useState } from 'react'
-import { fetchManifest, isAssetAvailable, platformVersion, type PlatformKey } from '../lib/download'
+import { useLanguage } from '../i18n'
+import { ArrowUp } from '@phosphor-icons/react'
+import { GITHUB_RELEASES } from '../lib/download'
+import type { Release } from '../lib/useRelease'
 
-/** 与 hero 下载块一致：优先读平台级 version，回落到顶层 version */
-function FooterVersion() {
-  const [v, setV] = useState<string | null>(null)
-  useEffect(() => {
-    const ac = new AbortController()
-    fetchManifest(ac.signal)
-      .then((m) => {
-        const order: PlatformKey[] = ['windows-x86_64', 'darwin-aarch64', 'darwin-x86_64']
-        const asset = order.map((k) => m.platforms[k]).find(isAssetAvailable)
-        setV(asset ? platformVersion(asset, m) : m.version)
-      })
-      .catch(() => {})
-    return () => ac.abort()
-  }, [])
-  return <span>{v ? `v${v}` : ''}</span>
-}
-
-export function Footer() {
+export function Footer({ release }: { release: Release }) {
+  const { copy } = useLanguage()
   return (
-    <footer className="footer">
+    <footer>
       <div className="container footer-inner">
-        <span>
-          © 2026{' '}
-          <a href="https://www.duskbit.dev/" target="_blank" rel="noopener noreferrer">
-            Duskbit
-          </a>{' '}
-          · Snoop
-        </span>
-        <span>
-          <a href="https://github.com/Nerakolox/Snoop" target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
-          {' · '}
-          <FooterVersion />
-        </span>
+        <span><img src="/icon.svg" width="33" height="33" alt="Snoop" />© 2026 <a href="https://www.duskbit.dev/" target="_blank" rel="noopener noreferrer">Duskbit</a></span>
+        <div>
+          {release.installers.map(({ label, url, architecture }) => (
+            <a key={url} href={url} title={architecture}>{copy.getPlatform.replace('{platform}', architecture === 'Intel' ? label + ' Intel' : label)}</a>
+          ))}
+          <a href={GITHUB_RELEASES} target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+        </div>
+        <a href="#top" className="icon-btn" aria-label={copy.back}><ArrowUp size={21} /></a>
       </div>
     </footer>
   )

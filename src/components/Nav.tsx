@@ -1,60 +1,90 @@
 import { useEffect, useRef, useState } from 'react'
-import { Moon, Sun } from '@phosphor-icons/react'
+import { ArrowUpRight, GithubLogo, Moon, Sun } from '@phosphor-icons/react'
 
-type Theme = 'light' | 'dark'
+import { useLanguage } from '../i18n'
+import { LanguagePicker } from './LanguagePicker'
 
-function currentTheme(): Theme {
-  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
-}
+const links = ['showcase', 'features', 'privacy', 'faq'] as const
 
-export function Nav() {
+export function Nav({ dark, toggleTheme }: { dark: boolean; toggleTheme: (origin: HTMLElement) => void }) {
+  const [open, setOpen] = useState(false)
+  const { copy } = useLanguage()
+  const [active, setActive] = useState('')
   const ref = useRef<HTMLElement>(null)
-  const [theme, setTheme] = useState<Theme>(currentTheme)
+  const toggle = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    // 用哨兵 + IntersectionObserver 切换滚动态，避免监听 scroll 事件
-    const sentinel = document.getElementById('nav-sentinel')
-    if (!sentinel || !ref.current) return
-    const nav = ref.current
-    const io = new IntersectionObserver(([entry]) => {
-      nav.classList.toggle('is-scrolled', !entry.isIntersecting)
+    const header = ref.current!
+    const pin = new IntersectionObserver(([entry]) => {
+      header.classList.toggle('is-scrolled', !entry.isIntersecting)
     })
-    io.observe(sentinel)
-    return () => io.disconnect()
+    pin.observe(document.getElementById('nav-sentinel')!)
+    const targets = links.map(id => document.getElementById(id)!)
+    const footer = document.querySelector('footer')!
+    const sections = new IntersectionObserver(() => {
+      const current = targets.filter(section => section.getBoundingClientRect().top < innerHeight * .35).at(-1)
+      setActive(footer.getBoundingClientRect().bottom <= innerHeight + 1 ? 'faq' : current?.id ?? '')
+    }, { rootMargin: '0px 0px -66% 0px' })
+    for (const target of targets) sections.observe(target)
+    const bottom = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio === 1) setActive('faq')
+    }, { threshold: 1 })
+    bottom.observe(footer)
+    const desktop = matchMedia('(min-width: 801px)')
+    const close = () => setOpen(false)
+    desktop.addEventListener('change', close)
+    return () => {
+      pin.disconnect()
+      sections.disconnect()
+      bottom.disconnect()
+      desktop.removeEventListener('change', close)
+    }
   }, [])
 
-  const toggleTheme = () => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark'
-    document.documentElement.dataset.theme = next
-    try {
-      localStorage.setItem('snoop-theme', next)
-    } catch {
-      // 隐私模式下写不进去就算了
+  useEffect(() => {
+    if (!open) return
+    ref.current?.querySelector<HTMLAnchorElement>('.nav-links a')?.focus({ preventScroll: true })
+    const close = (event: Event) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false)
     }
-    setTheme(next)
-  }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setOpen(false); toggle.current?.focus() }
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('focusin', close)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('focusin', close)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
 
   return (
-    <header className="nav" ref={ref}>
+    <header className="nav" ref={ref} data-open={open}>
       <div className="container nav-inner">
-        <a className="nav-brand" href="#top">
-          <img src="/icon.png" alt="" />
-          Snoop
+        <a className="brand" href="#top" onClick={() => setOpen(false)}>
+          <img src="/icon.svg" width="39" height="39" alt="" />Snoop
         </a>
+        <nav id="links" className="nav-links" aria-label={copy.navigation} data-open={open}>
+          <span className="nav-cursor" aria-hidden="true"
+            style={{ opacity: active ? 1 : 0, transform: `translateX(${Math.max(0, links.findIndex(id => id === active)) * 100}%)` }} />
+          {links.map((id, index) => (
+            <a key={id} href={`#${id}`} onClick={() => setOpen(false)}
+              style={{ animationDelay: index * 45 + 'ms' }}
+              aria-current={active === id ? 'location' : undefined}>{copy[id]}<ArrowUpRight size={20} /></a>
+          ))}
+        </nav>
         <div className="nav-actions">
-          <nav className="nav-links">
-            <a href="#showcase">界面</a>
-            <a href="#features">功能</a>
-            <a href="#privacy">隐私</a>
-            <a href="#faq">常见问题</a>
-          </nav>
-          <button
-            className="nav-theme"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
-            title={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
-          >
-            {theme === 'dark' ? <Sun size={18} weight="duotone" /> : <Moon size={18} weight="duotone" />}
+          <LanguagePicker onOpen={() => setOpen(false)} />
+          <button className="icon-btn theme" onClick={event => toggleTheme(event.currentTarget)} aria-label={dark ? copy.light : copy.dark}>
+            <Sun size={22} /><Moon size={21} />
+          </button>
+          <a className="github" href="https://github.com/Nerakolox/Snoop" target="_blank" rel="noopener noreferrer" aria-label={copy.repo}>
+            <GithubLogo size={21} weight="fill" /><span>GitHub</span><ArrowUpRight weight="bold" size={15} />
+          </a>
+          <button ref={toggle} className="icon-btn mobile-menu" aria-label={open ? copy.closeMenu : copy.openMenu} aria-expanded={open} aria-controls="links" onClick={() => setOpen(!open)}>
+            <span /><span />
           </button>
         </div>
       </div>

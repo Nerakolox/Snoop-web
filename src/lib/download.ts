@@ -67,6 +67,7 @@ export async function detectPlatform(): Promise<PlatformKey | null> {
   const isWindows = /Windows/i.test(platform) || /Windows/i.test(ua)
   if (isWindows) return 'windows-x86_64'
 
+  if (/iPad|iPhone|iPod/i.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)) return null
   const isMac = /macOS|Mac/i.test(platform) || /Mac OS X|Macintosh/i.test(ua)
   if (isMac) {
     if (arch === 'x86') return 'darwin-x86_64'

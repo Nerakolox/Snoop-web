@@ -1,0 +1,173 @@
+.showcase {
+  max-width: 1100px;
+  position: relative;
+  padding-top: 13px;
+}
+.shot-tabs {
+  --tab-width: clamp(112px, 9.4vw, 140px);
+  margin: 0 auto 34px;
+  display: grid;
+  grid-template-columns: repeat(6, var(--tab-width));
+  width: fit-content;
+  padding: 6px;
+  border-radius: 50px;
+  color: var(--muted);
+  background: var(--panel);
+  position: relative;
+}
+.tab-highlight {
+  position: absolute;
+  inset: 6px auto 6px 6px;
+  width: var(--tab-width);
+  border-radius: 40px;
+  background: var(--surface);
+  box-shadow: 0 2px 5px #40248114, 0 5px 16px #30206909;
+  transition: translate .47s var(--spring);
+}
+.shot-tabs button {
+  z-index: 1;
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 15px;
+  height: 46px;
+  border-radius: 44px;
+}
+.shot-tabs button:is(:hover,[aria-selected="true"]) { color: var(--accent); }
+html:is(:lang(ko),:lang(ja)) .shot-tabs button { font-size: 14px; gap: 5px; }
+@media (min-width: 801px) and (max-width: 1160px) {
+  html:is(:lang(ko),:lang(ja)) .shot-tabs button { font-size: 13px; }
+  html:is(:lang(ko),:lang(ja)) .shot-tabs svg { display: none; }
+}
+.shot-tabs svg { transition: transform .42s var(--spring); }
+.shot-tabs button[aria-selected="true"] svg { transform: scale(1.08); }
+@media (hover: hover) {
+  .shot-tabs button:hover svg { transform: translateY(-2px) rotate(-6deg); }
+}
+.preview-frame {
+  cursor: zoom-in;
+  width: 100%;
+  position: relative;
+  border-radius: clamp(12px, 1.4vw, 21px);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 128 / 86;
+  background: var(--panel);
+  box-shadow: var(--shadow), 0 0 0 1px var(--line), 0 0 0 8px var(--glass);
+  touch-action: pan-y pinch-zoom;
+}
+.preview-frame:active { transform: scale(.995); }
+.preview-frame, .viewer-body button {
+  --slide: 2.6%;
+  isolation: isolate;
+  translate: var(--drag, 0) 0;
+  transition: translate .28s var(--ease), transform .26s var(--ease);
+}
+.preview-frame[data-direction="-1"], .viewer-body button[data-direction="-1"] { --slide: -2.6%; }
+.preview-frame img, .viewer-body img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.shot-out { animation: shot-out .46s var(--ease) forwards; }
+.shot-in { animation: shot-in .46s var(--ease); }
+@keyframes shot-out { to { transform: translateX(calc(-1 * var(--slide))); } }
+@keyframes shot-in { from { opacity: 0; transform: translateX(var(--slide)); } }
+button[aria-busy="true"]::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 30%;
+  height: 3px;
+  background: var(--accent);
+  animation: shot-loading 1.3s .24s ease-in-out infinite both;
+}
+@keyframes shot-loading { from { translate: -100%; } to { translate: 340%; } }
+.expand {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  background: var(--surface);
+  box-shadow: 0 3px 12px #1a0d4930;
+  display: grid;
+  place-items: center;
+  opacity: .62;
+  transition: transform .32s var(--ease), opacity .32s;
+}
+.preview-frame:is(:hover,:focus-visible) .expand { opacity: 1; transform: scale(1.12); }
+.showcase figcaption {
+  margin: 32px 0 0;
+  text-align: center;
+  color: var(--muted);
+  display: grid;
+  gap: 6px;
+}
+.showcase figcaption p { animation: pop .44s var(--ease); text-wrap: balance; }
+html:has(dialog[open]) { overflow: hidden; }
+.viewer {
+  inset: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: #fffcff;
+  max-width: none;
+  max-height: none;
+  padding: 8px 3vw;
+  width: 100%;
+  height: 100dvh;
+}
+.viewer[open] { display: grid; grid-template-rows: 56px minmax(0, 1fr) 56px; animation: pop .34s var(--ease); }
+.viewer::backdrop { background: #120e25ed; backdrop-filter: blur(22px); animation: veil .28s ease-out; }
+@keyframes veil { from { opacity: 0; } }
+.viewer-top, .viewer-top div, .viewer-bottom { display: flex; align-items: center; justify-content: space-between; }
+.viewer .icon-btn:hover { background: #ffffff20; color: #fffcff; }
+.viewer-body { display: flex; overflow: auto; min-width: 0; overscroll-behavior: contain; scrollbar-width: thin; }
+.viewer-body[data-zoom="false"] { overflow: hidden; touch-action: pan-y pinch-zoom; }
+.viewer-body button {
+  cursor: zoom-in;
+  margin: auto;
+  position: relative;
+  flex: none;
+  width: min(94vw, calc((100dvh - 128px) * 128 / 86), 2560px);
+  aspect-ratio: 128 / 86;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--panel);
+  outline-offset: -3px;
+}
+.viewer-body button:active { transform: none; }
+.viewer-body[data-zoom="true"] button { cursor: zoom-out; width: clamp(1040px, 160vw, 2560px); }
+.viewer-body[data-zoom="true"] button:active { cursor: grabbing; }
+.viewer-bottom { justify-content: center; gap: 25px; font-variant-numeric: tabular-nums; }
+.shot-error { display: flex; gap: 10px; align-items: center; justify-content: center; position: absolute; inset: 0; background: var(--panel); color: var(--text); }
+@media (max-width: 800px) {
+  .showcase { width: min(92%, 655px); }
+  .shot-tabs { --tab-width: calc((min(92vw, 655px) - 12px) / 6); margin-bottom: 23px; border-radius: 21px; }
+  .shot-tabs button { flex-direction: column; font-size: 14px; gap: 4px; height: 55px; }
+  .tab-highlight, .shot-tabs button { border-radius: 16px; }
+  .showcase figcaption { font-size: 14px; padding-inline: 4px; margin-top: 22px; }
+  .expand { bottom: 8px; right: 8px; width: 36px; height: 36px; opacity: 1; }
+}
+@media (max-width: 500px) {
+  .shot-tabs {
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    padding: 4px;
+    gap: 2px;
+    border-radius: 20px;
+  }
+  .tab-highlight { display: none; }
+  .shot-tabs button { flex-direction: row; height: 44px; font-size: clamp(12px, 3.45vw, 14px); gap: 5px; }
+  .shot-tabs button[aria-selected="true"] { background: var(--surface); box-shadow: 0 2px 8px #24195114; }
+  .shot-tabs svg { width: 18px; }
+  .showcase figcaption p { min-height: 3.1em; }
+  html:is(:lang(ko),:lang(ja)) .shot-tabs button { font-size: clamp(12px, 3.25vw, 14px); }
+  html:is(:lang(ko),:lang(ja)) .shot-tabs svg { display: none; }
+}
